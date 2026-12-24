@@ -29,8 +29,16 @@ val buildExample by tasks.registering(Exec::class) {
     description = "Compile the example library with Clang"
     inputs.file(exampleSource)
     outputs.file(exampleLibrary)
-    val shared = if (System.getProperty("os.name").startsWith("Mac")) "-dynamiclib" else "-shared"
-    commandLine("clang", "-std=c11", shared, "-fPIC", exampleSource, "-o", exampleLibrary)
+    val os = System.getProperty("os.name")
+    if (os.startsWith("Windows")) {
+        val exports = file("src/test/native/example.def")
+        inputs.file(exports)
+        commandLine("clang", "-std=c11", "-shared", exampleSource,
+            "-Xlinker", "/DEF:${exports.absolutePath}", "-o", exampleLibrary)
+    } else {
+        val shared = if (os.startsWith("Mac")) "-dynamiclib" else "-shared"
+        commandLine("clang", "-std=c11", shared, "-fPIC", exampleSource, "-o", exampleLibrary)
+    }
 }
 
 tasks.test {
